@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laporan Perjalanan Dinas - Stageof Kepahiang</title>
+<style>
+:root{--n:#0b3a5b;--a:#c98a00;--bg:#eef2f4;--l:#c9d4dc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#17232d;font:15px/1.45 system-ui,sans-serif}
+header{background:var(--n);color:#fff;padding:12px 16px;border-bottom:4px solid var(--a)}
+header h1{font-size:18px;margin:0}
+nav,.bar{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;max-width:900px;margin:auto}
+nav{position:sticky;top:0;background:var(--bg);flex-wrap:nowrap;overflow-x:auto;z-index:2}
+button,.btn{font:inherit;border:1px solid var(--n);background:#fff;color:var(--n);border-radius:6px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+button.on,button.p{background:var(--n);color:#fff}
+main{max-width:900px;margin:auto;padding:0 12px 60px}
+section{background:#fff;border:1px solid var(--l);border-radius:8px;padding:12px;margin:10px 0}
+h2{font-size:16px;margin:0 0 8px;color:var(--n)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
+label{display:block;font-size:13px}
+input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;font:inherit;font-size:16px;padding:7px;border:1px solid var(--l);border-radius:5px;background:#fff}
+textarea{min-height:80px}
+.c{display:inline-flex;gap:4px;align-items:center;margin:4px 10px 4px 0;font-size:14px}
+.item{border-top:1px solid var(--l);padding:8px 0}
+.note{font-size:13px;color:#5a6b78}
+#warn{color:#a11;padding:0 16px}
+img.th{max-width:120px;max-height:90px;display:block}
+#wrap{overflow:auto}
+#doc{width:174mm;margin:auto;background:#fff;color:#000;font:11pt/1.35 Calibri,Arial,sans-serif}
+@media screen{#doc{padding:10mm;width:194mm}}
+#doc h3{text-align:center;font-size:13pt;margin:0 0 5mm}
+#doc table{width:100%;border-collapse:collapse;table-layout:fixed}
+#doc td,#doc th{vertical-align:top;padding:1px 3px;text-align:left;overflow-wrap:break-word}
+#doc tr,.keep{break-inside:avoid;page-break-inside:avoid}
+#doc p{margin:0 0 3px;text-align:justify}
+#doc .li{padding-left:12px;text-indent:-10px}
+#doc .grid td,#doc .grid th{border:.6pt solid #000;padding:4px;text-align:center}
+#doc .grid img{max-width:100%;max-height:75mm}
+#doc .grid .full img{max-height:115mm}
+.page{break-before:page;page-break-before:always;margin-top:8mm}
+.sig{display:grid;grid-template-columns:1fr 1fr;gap:10mm;text-align:center;margin-top:8mm}
+.sp{height:22mm}
+@page{size:A4;margin:18mm 16mm 18mm 20mm}
+@media print{body{background:#fff}header,nav,#warn,#form,.bar{display:none!important}main{padding:0;max-width:none}#wrap{overflow:visible}#doc{zoom:1!important;margin:0}.page{margin-top:0}}
+</style></head><body>
+<header><h1>Laporan Perjalanan Dinas Pemeliharaan Mandiri</h1><div>Stasiun Geofisika Klas II Kepahiang, BMKG</div></header>
+<nav id="nav"></nav><div id="warn"></div>
+<main><div id="form"></div><div id="wrap"></div></main>
+<script>
+const KEY='lpd-v1',PK='lpd-preset',$=s=>document.querySelector(s);
+const ALAT={
+'InaTEWS':'Digitizer|Sensor Seismograf (+kabel)|Sensor Akselerograf (+kabel)|Modem iDirect?|Modem Teltonika|Baterai|Solar Charge Controller|Wiring|Solar Panel|Switch?|Zamdon?|GPS|Pagar Bangunan?',
+'Accelerometer REIS':'Digitizer|Sensor Akselerograf (+kabel)|Modem GSM|Baterai|Wiring|Solar Charge Controller?|Solar Panel?|Arrester?|Stavolt?|Pagar Bangunan?|GPS|Inverter Pascal|Gedung Shelter',
+'Accelerometer Non-Collocated':'Digitizer|Sensor Akselerograf (+kabel)|Modem GSM|Baterai?|Wiring|Arrester?|Stavolt?|UPS|Meja',
+'Prekursor Magdas':'Digitizer|Sensor Fluxgate (+kabel)|Modem GSM|Baterai|Solar Charge Controller|Wiring|Solar Panel|Switch',
+'WRS':'MiniPC|Monitor LCD|UPS|Modem GSM?|Wiring|Kipas PC',
+'Tide Gauge':'Digitizer|Sensor Akustik|Tiang|Pagar|Wiring|Solar Panel|Baterai|CCTV|Solar Charge Controller'};
+const TIND=['Diperiksa/Inspeksi','Dibersihkan','Diperbaiki','Diganti','Diprogram Ulang','Penambahan Unit'];
+const SARAN=['Perlu penggantian silica gel.','Perlu pemberian racun semut.','Perlu disediakan alat kebersihan.','Perlu dilakukan pengecekan berkala.'];
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const newP=()=>({n:'',nip:'',jab:'',unit:'Stasiun Geofisika Kepahiang',ttd:true});
+const newS=()=>({jenis:'Pemeliharaan Mandiri',kode:'',wil:'',alamat:'',alat:'InaTEWS',shelter:'Gedung Shelter',comp:{},sig:'ON',bersih:'',akhir:'ON/Normal',kom:'Normal',kendala:'',saran:'',foto:[],hasil:'',simpul:''});
+const blank=()=>({st:'',tgl:'',dipaOn:false,dipa:'',trans:['Transportasi Darat'],go:today(),back:today(),pel:[newP()],tempat:'Kepahiang',tglLap:today(),label:'Mengetahui,',jabK:'Kepala Stasiun Geofisika Klas II Kepahiang',kn:'',knip:'',maksud:'',tujuan:'',sites:[newS()],partsOn:false,parts:[],upahOn:false,upah:[]});
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+let D={...blank(),...read(KEY,{})},P=read(PK,{p:[],k:[]}),tab=0,timer;
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));$('#warn').textContent=''}catch(e){$('#warn').textContent='Penyimpanan browser penuh. Perubahan belum tersimpan, segera Export JSON.'}};
+const save=()=>{clearTimeout(timer);timer=setTimeout(()=>store(KEY,D),400)};
+addEventListener('pagehide',()=>store(KEY,D));
+const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const get=p=>p.split('.').reduce((o,k)=>o?.[k],D);
+const set=(p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((o,x)=>o[x],D)[l]=v};
+
+const inp=(p,l,t='text')=>`<label>${l}${t=='area'?`<textarea data-p="${p}">${e(get(p))}</textarea>`:`<input type="${t}" data-p="${p}" value="${e(get(p))}">`}</label>`;
+const sel=(p,l,o)=>`<label>${l}<select data-p="${p}">${o.map(x=>`<option ${get(p)==x?'selected':''}>${x}</option>`).join('')}</select></label>`;
+const chk=(p,l)=>`<label class="c"><input type="checkbox" data-p="${p}" ${get(p)?'checked':''}>${l}</label>`;
+const multi=(p,o)=>o.map(x=>`<label class="c"><input type="checkbox" data-m="${p}" value="${x}" ${get(p).includes(x)?'checked':''}>${x}</label>`).join('');
+const btn=(a,t,c='')=>`<button class="${c}" data-a="${a}">${t}</button>`;
+const box=(h,b)=>`<section><h2>${h}</h2>${b}</section>`;
+const file=(a,l,m='')=>`<label class="btn">${l}<input type="file" accept="image/*" ${m} data-f="${a}" hidden></label>`;
+const img=s=>s?`<img class="th" src="${e(s)}" alt="">`:'';
+
+function comps(s){
+ const out=[];
+ for(let n of ALAT[s.alat].split('|')){const opt=n.endsWith('?');n=n.replace('?','');out.push([n,opt]);
+  if(n=='Modem iDirect'&&s.comp[n]?.ada)out.push(['Antenna VSAT: Dish'],['Antenna VSAT: LNB'],['Antenna VSAT: BUC'])}
+ if(s.alat=='InaTEWS')out.push([s.shelter]);
+ for(const[n]of out)s.comp[n]??={ada:false,tind:['Diperiksa/Inspeksi'],hasil:'BAIK',ket:''};
+ return out;
+}
+const active=s=>comps(s).filter(([n,o])=>!o||s.comp[n].ada);
+const days=()=>Math.max(0,Math.round((new Date(D.back)-new Date(D.go))/864e5)+1)||0;
+function bilang(n){const a=['nol','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+ if(n<12)return a[n];if(n<20)return a[n-10]+' belas';
+ if(n<100)return a[n/10|0]+' puluh'+(n%10?' '+a[n%10]:'');
+ if(n<200)return 'seratus'+(n%100?' '+bilang(n%100):'');
+ return n<1000?a[n/100|0]+' ratus'+(n%100?' '+bilang(n%100):''):String(n)}
+const lama=()=>`${days()} (${bilang(days())}) Hari`;
+const tg=d=>d?new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'-';
+const kode=s=>(s.jenis=='Inspeksi'?'Inspeksi ':'PM ')+(s.kode||'-');
+const nama=s=>`${s.alat} ${s.kode} ${s.wil}`.trim();
+
+const gen={
+ maksud:()=>`Maksud perjalanan dinas ini adalah melaksanakan ${[...new Set(D.sites.map(s=>s.jenis.toLowerCase()))].join(' dan ')} peralatan geofisika pada ${D.sites.map(s=>'site '+nama(s)).join(', ')}.`,
+ tujuan:()=>`Tujuan kegiatan ini adalah memastikan peralatan ${[...new Set(D.sites.map(s=>s.alat))].join(', ')} beserta sistem pendukungnya berfungsi dengan baik, serta data dapat direkam dan dikirim secara kontinu.`,
+ hasil:s=>['Sebelum Kunjungan:',`- Status sinyal ${s.sig}.`,`- Kebersihan peralatan dan lingkungan: ${s.bersih||'-'}.`,'Pekerjaan yang dilakukan:',
+  ...active(s).map(([n])=>{const c=s.comp[n];return `- ${n}: ${c.tind.join(', ')||'-'}; kondisi ${c.hasil}${c.ket?' ('+c.ket+')':''}.`}),
+  'Setelah Kunjungan:',`- Status alat ${s.akhir}.`,`- Status komunikasi: ${s.kom||'-'}.`].join('\n'),
+ simpul:s=>{const bad=active(s).filter(([n])=>['BURUK','RUSAK','OFF'].includes(s.comp[n].hasil)).map(([n])=>n);
+  return `Setelah dilakukan ${s.jenis.toLowerCase()}, peralatan ${nama(s)} dalam status ${s.akhir} dengan komunikasi ${s.kom||'-'}. ${bad.length?'Komponen yang masih memerlukan tindak lanjut: '+bad.join(', ')+'.':'Seluruh komponen yang diperiksa dalam kondisi baik.'}`}
+};
+
+const views=[
+()=>box('Dasar pelaksanaan',`<div class="g">${inp('st','Nomor ST/SPT')}${inp('tgl','Tanggal ST/SPT','date')}</div>${chk('dipaOn','Cantumkan DIPA')}${D.dipaOn?inp('dipa','Kode DIPA'):''}`)
++box('Transportasi dan waktu',multi('trans',['Transportasi Darat','Transportasi Laut','Transportasi Udara'])+`<div class="g">${inp('go','Tanggal berangkat','date')}${inp('back','Tanggal kembali','date')}</div><p id="lama">Lama: <b>${lama()}</b></p>`)
++box('Pelaksana',D.pel.map((p,i)=>`<div class="item"><div class="g">${inp(`pel.${i}.n`,'Nama')}${inp(`pel.${i}.nip`,'NIP')}${inp(`pel.${i}.jab`,'Jabatan')}${inp(`pel.${i}.unit`,'Unit kerja')}</div>${chk(`pel.${i}.ttd`,'Masuk ke blok tanda tangan')} ${btn('savep:'+i,'Simpan ke preset')} ${btn('del:pel.'+i,'Hapus')}</div>`).join('')
+ +btn('addpel','Tambah pelaksana','p')+`<label>Ambil dari preset<select data-pre="p"><option value="">Pilih pegawai</option>${P.p.map((x,i)=>`<option value="${i}">${e(x.n)}</option>`).join('')}</select></label>`)
++box('Penandatangan',`<div class="g">${inp('tempat','Tempat')}${inp('tglLap','Tanggal laporan','date')}${sel('label','Label penerima',['Mengetahui,','Yang Menerima Laporan'])}${inp('jabK','Jabatan')}${inp('kn','Nama Kepala Stasiun')}${inp('knip','NIP Kepala Stasiun')}</div><label>Preset Kepala Stasiun<select data-pre="k"><option value="">Pilih</option>${P.k.map((x,i)=>`<option value="${i}">${e(x.kn)}</option>`).join('')}</select></label>${btn('savek','Simpan ke preset')} ${btn('clearp','Hapus semua preset')}`),
+
+()=>D.sites.map((s,i)=>{const p=`sites.${i}.`;return box('Site '+(i+1),`<div class="g">${sel(p+'jenis','Jenis kegiatan',['Pemeliharaan Mandiri','Inspeksi'])}${inp(p+'kode','Kode site')}${inp(p+'wil','Nama wilayah')}${inp(p+'alamat','Alamat lengkap')}${sel(p+'alat','Jenis peralatan',Object.keys(ALAT))}${s.alat=='InaTEWS'?sel(p+'shelter','Bangunan',['Gedung Shelter','Bungker']):''}</div>${comps(s).filter(c=>c[1]).map(([n])=>chk(`${p}comp.${n}.ada`,n+' ada')).join('')}<br>${btn('del:sites.'+i,'Hapus site')}`)}).join('')+btn('addsite','Tambah site','p'),
+
+()=>D.sites.map((s,i)=>{const p=`sites.${i}.`;return box(e(kode(s)+' '+s.wil),`<div class="g">${sel(p+'sig','Sinyal awal',['ON','OFF'])}${inp(p+'bersih','Kebersihan peralatan dan lingkungan')}</div>`
++active(s).map(([n])=>{const c=`${p}comp.${n}.`;return `<div class="item"><b>${n}</b><br>${multi(c+'tind',TIND)}<div class="g">${sel(c+'hasil','Hasil',['BAIK','BURUK','RUSAK','ON','OFF'])}${inp(c+'ket','Keterangan (merk, jumlah, tegangan)')}</div></div>`}).join('')
++`<div class="g">${sel(p+'akhir','Status alat setelah kunjungan',['ON/Normal','ON dengan catatan','OFF'])}${inp(p+'kom','Status komunikasi')}</div>${inp(p+'kendala','Kendala (opsional)','area')}${inp(p+'saran','Saran dan rekomendasi','area')}${SARAN.map((x,j)=>btn(`saran:${i}:${j}`,'+ '+x.replace(/^Perlu |\.$/g,''))).join(' ')}`)}).join(''),
+
+()=>D.sites.map((s,i)=>box('Dokumentasi '+e(kode(s)),s.foto.map((f,j)=>{const p=`sites.${i}.foto.${j}`;return `<div class="item">${img(f.src)}${inp(p+'.cap','Caption')}${chk(p+'.full','1 kolom lebar penuh')} ${btn('del:'+p,'Hapus')}</div>`}).join('')+file(`sites.${i}.foto`,'Tambah foto','multiple'))).join('')
++box('Kebutuhan suku cadang',chk('partsOn','Aktifkan lampiran')+(D.partsOn?D.parts.map((r,i)=>{const p=`parts.${i}.`;return `<div class="item"><div class="g">${sel(p+'site','Site terkait',D.sites.map(s=>e(s.kode||'-')))}${inp(p+'tahun','Tahun')}${inp(p+'nama','Nama dan spesifikasi','area')}${inp(p+'jml','Jumlah')}${inp(p+'sat','Satuan')}${inp(p+'harga','Harga satuan')}${inp(p+'total','Total')}</div>${img(r.img)}${file(p+'img','Gambar barang')} ${btn('del:parts.'+i,'Hapus')}</div>`}).join('')+btn('addpart','Tambah barang','p'):''))
++box('Bukti upah kerja harian',chk('upahOn','Aktifkan lampiran')+(D.upahOn?D.upah.map((u,i)=>`<div class="item">${inp(`upah.${i}.n`,'Nama pekerja')}<div class="g">${['Foto tanda tangan','Foto memegang KTP','Foto KTP'].map((l,j)=>`<div>${img(u['f'+j])}${file(`upah.${i}.f${j}`,l)}</div>`).join('')}</div>${btn('del:upah.'+i,'Hapus')}</div>`).join('')+btn('addupah','Tambah pekerja','p'):'')),
+
+()=>box('Narasi',btn('gen','Generate Narasi Otomatis','p')+'<p class="note">Kolom kosong diisi otomatis pada dokumen. Tekan Generate lagi setelah data berubah (suntingan lama akan ditimpa).</p>'+inp('maksud','III. Maksud','area')+inp('tujuan','IV. Tujuan','area')+D.sites.map((s,i)=>`<h2>${e(kode(s))}</h2>${inp(`sites.${i}.hasil`,'VIII. Hasil','area')}${inp(`sites.${i}.simpul`,'IX. Kesimpulan','area')}`).join(''))
++btn('print','Cetak / Simpan PDF','p')
+];
+
+function doc(){
+ const txt=s=>String(s).split('\n').filter(x=>x.trim()).map(x=>x.startsWith('- ')?`<p class="li">${e(x)}</p>`:`<p>${x.endsWith(':')?`<b>${e(x)}</b>`:e(x)}</p>`).join('');
+ const ab=i=>String.fromCharCode(97+i)+'.';
+ const list=a=>a.map((x,i)=>[ab(i),x]);
+ const perSite=f=>D.sites.map((s,i)=>[ab(i),`<p><b>${e(kode(s))}</b></p>`+txt(f(s))]);
+ const sec=[
+ ['Dasar Pelaksanaan',list([`<p>Surat Tugas Nomor ${e(D.st||'-')} tanggal ${tg(D.tgl)}</p>`,...(D.dipaOn?[`<p>DIPA ${e(D.dipa)}</p>`]:[])])],
+ ['Pelaksana',D.pel.map((p,i)=>[i+1+'.',`<table><tr><td>${e(p.n)}<br>NIP. ${e(p.nip||'-')}</td><td>${e(p.jab)}<br>${e(p.unit)}</td></tr></table>`])],
+ ['Maksud',[['',txt(D.maksud||gen.maksud())]]],
+ ['Tujuan',[['',txt(D.tujuan||gen.tujuan())]]],
+ ['Alat Transportasi',[['',txt(D.trans.join(', ')||'-')]]],
+ ['Lokasi / Tempat Tujuan',list(D.sites.map(s=>txt(`Site ${nama(s)}, ${s.alamat}`)))],
+ ['Waktu',[['a.',`Lama Perjalanan Dinas: ${lama()}`],['b.',`Tanggal Berangkat: ${tg(D.go)}`],['c.',`Tanggal Kembali: ${tg(D.back)}`]]],
+ ['Hasil',D.sites.flatMap((s,i)=>(s.hasil||gen.hasil(s)).split(/\n(?=[^-\n][^\n]*:\n)/).map((g,j)=>[j?'':ab(i),(j?'':`<p><b>${e(kode(s))}</b></p>`)+txt(g)]))],
+ ['Kesimpulan',perSite(s=>s.simpul||gen.simpul(s))]];
+ const k=D.sites.filter(s=>s.kendala.trim());
+ if(k.length)sec.push(['Kendala Yang Dihadapi',list(k.map(s=>`<p><b>${e(kode(s))}</b></p>`+txt(s.kendala)))]);
+ sec.push(['Saran & Rekomendasi',perSite(s=>s.saran||'-')],['Penutup',[['',txt('Demikian laporan perjalanan dinas ini dibuat untuk dipergunakan sebagaimana perlunya untuk diketahui dan ditindak lanjuti oleh para pihak yang memerlukannya. Terima Kasih.')]]]);
+ const R='I II III IV V VI VII VIII IX X XI XII'.split(' ');
+ const cols='<colgroup><col style="width:11mm"><col style="width:36mm"><col style="width:4mm"><col style="width:7mm"><col></colgroup>';
+ let h=`<h3>LAPORAN PERJALANAN DINAS</h3>`+sec.map(([t,rows],i)=>`<table style="margin-bottom:3mm">${cols}${rows.map(([a,b],j)=>`<tr><td>${j?'':R[i]+'.'}</td><td>${j?'':t}</td><td>${j?'':':'}</td>${a?`<td>${a}</td><td>${b}</td>`:`<td colspan="2">${b}</td>`}</tr>`).join('')}</table>`).join('');
+ const ttd=(n,nip)=>`<div class="keep"><div class="sp"></div><b><u>${e(n||'....................')}</u></b><br>NIP. ${e(nip||'-')}</div>`;
+ h+=`<div class="sig keep"><div><br>${e(D.label)}<br>${e(D.jabK)}${ttd(D.kn,D.knip)}</div><div>${e(D.tempat)}, ${tg(D.tglLap)}<br>Yang Melaporkan<br>Pelaksana SPD${D.pel.filter(p=>p.ttd).map(p=>ttd(p.n,p.nip)).join('')}</div></div>`;
+ let n=0;
+ const lamp=(t,b)=>h+=`<div class="page"><h3>LAPORAN PERJALANAN DINAS</h3><p><b>Lampiran ${++n}. : ${t}.</b></p>${b}</div>`;
+ const fig=(f,full)=>`<td ${full?'colspan="2" class="full"':''}><img src="${e(f.src)}" alt=""><br>${e(f.cap)}</td>`;
+ const docs=D.sites.filter(s=>s.foto.length).map(s=>{const rows=[];let half=[];
+  const flush=()=>{if(half.length)rows.push(half.join('')+(half.length<2?'<td></td>':''));half=[]};
+  for(const f of s.foto){if(f.full){flush();rows.push(fig(f,1))}else{half.push(fig(f));if(half.length==2)flush()}}flush();
+  return `<p><b>${e(kode(s)+' '+s.wil)}</b></p><table class="grid">${rows.map(r=>`<tr>${r}</tr>`).join('')}</table>`}).join('');
+ if(docs)lamp('Dokumentasi',docs);
+ if(D.partsOn&&D.parts.length)lamp('Kebutuhan Suku Cadang',`<table class="grid" style="font-size:9pt"><tr>${'Site|Tahun|Nama & Spesifikasi|Jumlah|Satuan|Harga Satuan|Total|Gambar'.split('|').map((x,i)=>`<th ${i==2?'style="width:28%"':''}>${x}</th>`).join('')}</tr>${D.parts.map(r=>`<tr>${['site','tahun','nama','jml','sat','harga','total'].map(k=>`<td style="white-space:pre-line">${e(r[k]||'-')}</td>`).join('')}<td>${r.img?`<img src="${e(r.img)}" alt="">`:'-'}</td></tr>`).join('')}</table>`);
+ if(D.upahOn&&D.upah.length)lamp('Bukti Upah Kerja Harian',D.upah.map((u,i)=>`<div class="keep"><table class="grid"><tr>${[0,1,2].map(j=>`<td>${u['f'+j]?`<img src="${e(u['f'+j])}" alt="">`:''}</td>`).join('')}</tr></table><p style="text-align:center">Gambar ${i+1}. Bukti pembayaran upah kerja harian ${e(u.n)}</p></div>`).join(''));
+ return `<div id="doc">${h}</div>`;
+}
+
+function fit(){const d=$('#doc');if(d)d.style.zoom=Math.min(1,$('#wrap').clientWidth/d.offsetWidth)}
+function preview(){$('#wrap').innerHTML=tab==4?doc():'';fit()}
+function render(){
+ $('#nav').innerHTML=['1. Administrasi','2. Site & alat','3. Pekerjaan','4. Lampiran','5. Narasi & PDF'].map((t,i)=>btn('tab:'+i,t,i==tab?'on':'')).join('');
+ $('#form').innerHTML=views[tab]()+`<div class="bar">${tab?btn('tab:'+(tab-1),'Sebelumnya'):''}${tab<4?btn('tab:'+(tab+1),'Berikutnya','p'):''}${btn('export','Export JSON')}<label class="btn">Import JSON<input type="file" accept=".json" data-imp hidden></label>${btn('reset','Laporan baru')}</div>`;
+ preview();
+}
+
+const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const r=Math.min(1,1100/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.68))};i.onerror=no;i.src=u});
+
+addEventListener('input',ev=>{const t=ev.target,p=t.dataset.p;if(!p||t.type=='checkbox')return;set(p,t.value);save();
+ if(p=='go'||p=='back')$('#lama b').textContent=lama();if(tab==4)preview()});
+addEventListener('change',async ev=>{const t=ev.target,d=t.dataset;
+ if(d.m){const a=get(d.m);t.checked?a.push(t.value):a.splice(a.indexOf(t.value),1)}
+ else if(d.p&&t.type=='checkbox')set(d.p,t.checked);
+ else if(d.pre){const x=P[d.pre][t.value];if(!x)return;if(d.pre=='k')Object.assign(D,x);else{if(D.pel.length==1&&!D.pel[0].n)D.pel=[];D.pel.push({...x})}}
+ else if(d.f){try{for(const f of t.files){const src=await shrink(f);if(d.f.endsWith('foto'))get(d.f).push({src,cap:'',full:false});else set(d.f,src)}}catch(x){alert('Foto tidak dapat dibaca. Gunakan JPG atau PNG.')}}
+ else if('imp'in d){try{const j=JSON.parse(await t.files[0].text());if(!Array.isArray(j.data.sites)||!Array.isArray(j.data.pel))throw 0;if(!confirm('Ganti isian saat ini dengan data file?'))return;D={...blank(),...j.data};for(const k of['p','k'])for(const x of j.preset?.[k]||[])if(!P[k].some(y=>JSON.stringify(y)==JSON.stringify(x)))P[k].push(x);store(PK,P)}catch(x){alert('File JSON tidak valid.');return}}
+ else if(!(t.tagName=='SELECT'&&/\.(alat|shelter|jenis)$/.test(d.p)))return;
+ save();render()});
+addEventListener('click',ev=>{const a=ev.target.closest('[data-a]')?.dataset.a;if(!a)return;const[c,x,y]=a.split(':');
+ if(c=='tab'){tab=+x;render();scrollTo(0,0);return}
+ if(c=='print'){const t=document.title;document.title=`LPD ${D.sites.map(s=>s.kode).join('-')} ${D.go}`;preview();print();setTimeout(()=>document.title=t,1000);return}
+ if(c=='export'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify({data:D,preset:P})],{type:'application/json'}));l.download=`LPD_${D.sites.map(s=>s.kode).join('-')}_${D.go}.json`;l.click();return}
+ if(c=='del'){if(!confirm('Hapus data ini?'))return;const k=x.split('.'),i=+k.pop(),arr=get(k.join('.'));if((x.startsWith('pel.')||/^sites\.\d+$/.test(x))&&arr.length<2)return;arr.splice(i,1)}
+ if(c=='addpel')D.pel.push(newP());
+ if(c=='addsite')D.sites.push(newS());
+ if(c=='addpart')D.parts.push({site:D.sites[0].kode||'-',tahun:D.go.slice(0,4),nama:'',jml:'1',sat:'Unit',harga:'-',total:'-',img:''});
+ if(c=='addupah')D.upah.push({n:'',f0:'',f1:'',f2:''});
+ if(c=='saran'){const s=D.sites[x];if(!s.saran.includes(SARAN[y]))s.saran+=(s.saran?'\n':'')+SARAN[y]}
+ if(c=='savep'&&D.pel[x].n){P.p=P.p.filter(q=>q.n!=D.pel[x].n).concat({...D.pel[x]});store(PK,P)}
+ if(c=='savek'&&D.kn){P.k=P.k.filter(q=>q.kn!=D.kn).concat({kn:D.kn,knip:D.knip,jabK:D.jabK});store(PK,P)}
+ if(c=='clearp'){if(!confirm('Hapus semua preset?'))return;P={p:[],k:[]};store(PK,P)}
+ if(c=='gen'){D.maksud=gen.maksud();D.tujuan=gen.tujuan();for(const s of D.sites){s.hasil=gen.hasil(s);s.simpul=gen.simpul(s)}}
+ if(c=='reset'){if(!confirm('Kosongkan laporan ini? Preset tetap tersimpan.'))return;D=blank();tab=0}
+ save();render()});
+addEventListener('resize',fit);
+addEventListener('beforeprint',()=>{if(tab!=4){tab=4;render()}});
+render();
+if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
+</script></body></html>
