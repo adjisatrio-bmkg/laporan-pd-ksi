@@ -58,10 +58,12 @@ const TIND=['Diperiksa/Inspeksi','Dibersihkan','Diperbaiki','Diganti','Diprogram
 const SARAN=['Perlu penggantian silica gel.','Perlu pemberian racun semut.','Perlu disediakan alat kebersihan.','Perlu dilakukan pengecekan berkala.'];
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const newP=()=>({n:'',nip:'',jab:'',unit:'Stasiun Geofisika Kepahiang',ttd:true});
-const newS=()=>({jenis:'Pemeliharaan Mandiri',kode:'',wil:'',alamat:'',alat:'InaTEWS',shelter:'Gedung Shelter',comp:{},sig:'ON',bersih:'',akhir:'ON/Normal',kom:'Normal',kendala:'',saran:'',foto:[],hasil:'',simpul:''});
+const newS=()=>({jenis:'Pemeliharaan Mandiri',kode:'',wil:'',alamat:'',alat:'InaTEWS',shelter:'Gedung Shelter',comp:{},sig:'ON',bersih:'',akhir:'ON/Normal',kom:'Normal',kendala:'',saran:'',foto:[],hasil:'',simpul:'',tglKerja:'',kat:'Preventive Maintenance',wa:'Yth. Pimpinan Pusat',suku:'',teks:'',slots:{}});
+const norm=()=>{D.sites=D.sites.map(s=>({...newS(),...s}))};
 const blank=()=>({st:'',tgl:'',dipaOn:false,dipa:'',trans:['Transportasi Darat'],go:today(),back:today(),pel:[newP()],tempat:'Kepahiang',tglLap:today(),label:'Mengetahui,',jabK:'Kepala Stasiun Geofisika Klas II Kepahiang',kn:'',knip:'',maksud:'',tujuan:'',sites:[newS()],partsOn:false,parts:[],upahOn:false,upah:[]});
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 let D={...blank(),...read(KEY,{})},P=read(PK,{p:[],k:[]}),tab=0,timer;
+norm();
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));$('#warn').textContent=''}catch(e){$('#warn').textContent='Penyimpanan browser penuh. Perubahan belum tersimpan, segera Export JSON.'}};
 const save=()=>{clearTimeout(timer);timer=setTimeout(()=>store(KEY,D),400)};
 addEventListener('pagehide',()=>store(KEY,D));
@@ -115,18 +117,19 @@ const views=[
  +btn('addpel','Tambah pelaksana','p')+`<label>Ambil dari preset<select data-pre="p"><option value="">Pilih pegawai</option>${P.p.map((x,i)=>`<option value="${i}">${e(x.n)}</option>`).join('')}</select></label>`)
 +box('Penandatangan',`<div class="g">${inp('tempat','Tempat')}${inp('tglLap','Tanggal laporan','date')}${sel('label','Label penerima',['Mengetahui,','Yang Menerima Laporan'])}${inp('jabK','Jabatan')}${inp('kn','Nama Kepala Stasiun')}${inp('knip','NIP Kepala Stasiun')}</div><label>Preset Kepala Stasiun<select data-pre="k"><option value="">Pilih</option>${P.k.map((x,i)=>`<option value="${i}">${e(x.kn)}</option>`).join('')}</select></label>${btn('savek','Simpan ke preset')} ${btn('clearp','Hapus semua preset')}`),
 
-()=>D.sites.map((s,i)=>{const p=`sites.${i}.`;return box('Site '+(i+1),`<div class="g">${sel(p+'jenis','Jenis kegiatan',['Pemeliharaan Mandiri','Inspeksi'])}${inp(p+'kode','Kode site')}${inp(p+'wil','Nama wilayah')}${inp(p+'alamat','Alamat lengkap')}${sel(p+'alat','Jenis peralatan',Object.keys(ALAT))}${s.alat=='InaTEWS'?sel(p+'shelter','Bangunan',['Gedung Shelter','Bungker']):''}</div>${comps(s).filter(c=>c[1]).map(([n])=>chk(`${p}comp.${n}.ada`,n+' ada')).join('')}<br>${btn('del:sites.'+i,'Hapus site')}`)}).join('')+btn('addsite','Tambah site','p'),
+()=>D.sites.map((s,i)=>{const p=`sites.${i}.`;return box('Site '+(i+1),`<div class="g">${sel(p+'jenis','Jenis kegiatan',['Pemeliharaan Mandiri','Inspeksi'])}${inp(p+'kode','Kode site')}${inp(p+'wil','Nama wilayah')}${inp(p+'alamat','Alamat lengkap')}${sel(p+'alat','Jenis peralatan',Object.keys(ALAT))}${s.alat=='InaTEWS'?sel(p+'shelter','Bangunan',['Gedung Shelter','Bungker']):''}<label>Tanggal pengerjaan di site<input type="date" data-p="${p}tglKerja" value="${e(s.tglKerja||D.go)}"></label>${inp(p+'wa','Tujuan laporan WA')}</div>${['Preventive Maintenance','Corrective Maintenance'].map(k=>`<label class="c"><input type="radio" name="kat${i}" data-p="${p}kat" value="${k}" ${s.kat==k?'checked':''}>${k}</label>`).join('')}<br>${comps(s).filter(c=>c[1]).map(([n])=>chk(`${p}comp.${n}.ada`,n+' ada')).join('')}<br>${btn('del:sites.'+i,'Hapus site')}`)}).join('')+btn('addsite','Tambah site','p'),
 
 ()=>D.sites.map((s,i)=>{const p=`sites.${i}.`;return box(e(kode(s)+' '+s.wil),`<div class="g">${sel(p+'sig','Sinyal awal',['ON','OFF'])}${inp(p+'bersih','Kebersihan peralatan dan lingkungan')}</div>`
 +active(s).map(([n])=>{const c=`${p}comp.${n}.`;return `<div class="item"><b>${n}</b><br>${multi(c+'tind',TIND)}<div class="g">${sel(c+'hasil','Hasil',['BAIK','BURUK','RUSAK','ON','OFF'])}${inp(c+'ket','Keterangan (merk, jumlah, tegangan)')}</div></div>`}).join('')
-+`<div class="g">${sel(p+'akhir','Status alat setelah kunjungan',['ON/Normal','ON dengan catatan','OFF'])}${inp(p+'kom','Status komunikasi')}</div>${inp(p+'kendala','Kendala (opsional)','area')}${inp(p+'saran','Saran dan rekomendasi','area')}${SARAN.map((x,j)=>btn(`saran:${i}:${j}`,'+ '+x.replace(/^Perlu |\.$/g,''))).join(' ')}`)}).join(''),
++`<div class="g">${sel(p+'akhir','Status alat setelah kunjungan',['ON/Normal','ON dengan catatan','OFF'])}${inp(p+'kom','Status komunikasi')}</div>${inp(p+'kendala','Kendala (opsional)','area')}${inp(p+'saran','Saran dan rekomendasi','area')}${inp(p+'suku','Suku cadang untuk WA (satu per baris; kosong = ambil dari Lampiran)','area')}${SARAN.map((x,j)=>btn(`saran:${i}:${j}`,'+ '+x.replace(/^Perlu |\.$/g,''))).join(' ')}`)}).join(''),
 
 ()=>D.sites.map((s,i)=>box('Dokumentasi '+e(kode(s)),s.foto.map((f,j)=>{const p=`sites.${i}.foto.${j}`;return `<div class="item">${img(f.src)}${inp(p+'.cap','Caption')}${chk(p+'.full','1 kolom lebar penuh')} ${btn('del:'+p,'Hapus')}</div>`}).join('')+file(`sites.${i}.foto`,'Tambah foto','multiple'))).join('')
 +box('Kebutuhan suku cadang',chk('partsOn','Aktifkan lampiran')+(D.partsOn?D.parts.map((r,i)=>{const p=`parts.${i}.`;return `<div class="item"><div class="g">${sel(p+'site','Site terkait',D.sites.map(s=>e(s.kode||'-')))}${inp(p+'tahun','Tahun')}${inp(p+'nama','Nama dan spesifikasi','area')}${inp(p+'jml','Jumlah')}${inp(p+'sat','Satuan')}${inp(p+'harga','Harga satuan')}${inp(p+'total','Total')}</div>${img(r.img)}${file(p+'img','Gambar barang')} ${btn('del:parts.'+i,'Hapus')}</div>`}).join('')+btn('addpart','Tambah barang','p'):''))
 +box('Bukti upah kerja harian',chk('upahOn','Aktifkan lampiran')+(D.upahOn?D.upah.map((u,i)=>`<div class="item">${inp(`upah.${i}.n`,'Nama pekerja')}<div class="g">${['Foto tanda tangan','Foto memegang KTP','Foto KTP'].map((l,j)=>`<div>${img(u['f'+j])}${file(`upah.${i}.f${j}`,l)}</div>`).join('')}</div>${btn('del:upah.'+i,'Hapus')}</div>`).join('')+btn('addupah','Tambah pekerja','p'):'')),
 
 ()=>box('Narasi',btn('gen','Generate Narasi Otomatis','p')+'<p class="note">Kolom kosong diisi otomatis pada dokumen. Tekan Generate lagi setelah data berubah (suntingan lama akan ditimpa).</p>'+inp('maksud','III. Maksud','area')+inp('tujuan','IV. Tujuan','area')+D.sites.map((s,i)=>`<h2>${e(kode(s))}</h2>${inp(`sites.${i}.hasil`,'VIII. Hasil','area')}${inp(`sites.${i}.simpul`,'IX. Kesimpulan','area')}`).join(''))
-+btn('print','Cetak / Simpan PDF','p')
++btn('print','Cetak / Simpan PDF','p'),
+()=>waView()
 ];
 
 function doc(){
@@ -168,9 +171,10 @@ function doc(){
 function fit(){const d=$('#doc');if(d)d.style.zoom=Math.min(1,$('#wrap').clientWidth/d.offsetWidth)}
 function preview(){$('#wrap').innerHTML=tab==4?doc():'';fit()}
 function render(){
- $('#nav').innerHTML=['1. Administrasi','2. Site & alat','3. Pekerjaan','4. Lampiran','5. Narasi & PDF'].map((t,i)=>btn('tab:'+i,t,i==tab?'on':'')).join('');
- $('#form').innerHTML=views[tab]()+`<div class="bar">${tab?btn('tab:'+(tab-1),'Sebelumnya'):''}${tab<4?btn('tab:'+(tab+1),'Berikutnya','p'):''}${btn('export','Export JSON')}<label class="btn">Import JSON<input type="file" accept=".json" data-imp hidden></label>${btn('reset','Laporan baru')}</div>`;
+ $('#nav').innerHTML=['1. Administrasi','2. Site & alat','3. Pekerjaan','4. Lampiran','5. Narasi & PDF','6. WA & Kolase'].map((t,i)=>btn('tab:'+i,t,i==tab?'on':'')).join('');
+ $('#form').innerHTML=views[tab]()+`<div class="bar">${tab?btn('tab:'+(tab-1),'Sebelumnya'):''}${tab<5?btn('tab:'+(tab+1),'Berikutnya','p'):''}${btn('export','Export JSON')}<label class="btn">Import JSON<input type="file" accept=".json" data-imp hidden></label>${btn('reset','Laporan baru')}</div>`;
  preview();
+ if(tab==5)draw();
 }
 
 const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const r=Math.min(1,1100/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.68))};i.onerror=no;i.src=u});
@@ -182,7 +186,7 @@ addEventListener('change',async ev=>{const t=ev.target,d=t.dataset;
  else if(d.p&&t.type=='checkbox')set(d.p,t.checked);
  else if(d.pre){const x=P[d.pre][t.value];if(!x)return;if(d.pre=='k')Object.assign(D,x);else{if(D.pel.length==1&&!D.pel[0].n)D.pel=[];D.pel.push({...x})}}
  else if(d.f){try{for(const f of t.files){const src=await shrink(f);if(d.f.endsWith('foto'))get(d.f).push({src,cap:'',full:false});else set(d.f,src)}}catch(x){alert('Foto tidak dapat dibaca. Gunakan JPG atau PNG.')}}
- else if('imp'in d){try{const j=JSON.parse(await t.files[0].text());if(!Array.isArray(j.data.sites)||!Array.isArray(j.data.pel))throw 0;if(!confirm('Ganti isian saat ini dengan data file?'))return;D={...blank(),...j.data};for(const k of['p','k'])for(const x of j.preset?.[k]||[])if(!P[k].some(y=>JSON.stringify(y)==JSON.stringify(x)))P[k].push(x);store(PK,P)}catch(x){alert('File JSON tidak valid.');return}}
+ else if('imp'in d){try{const j=JSON.parse(await t.files[0].text());if(!Array.isArray(j.data.sites)||!Array.isArray(j.data.pel))throw 0;if(!confirm('Ganti isian saat ini dengan data file?'))return;D={...blank(),...j.data};norm();for(const k of['p','k'])for(const x of j.preset?.[k]||[])if(!P[k].some(y=>JSON.stringify(y)==JSON.stringify(x)))P[k].push(x);store(PK,P)}catch(x){alert('File JSON tidak valid.');return}}
  else if(!(t.tagName=='SELECT'&&/\.(alat|shelter|jenis)$/.test(d.p)))return;
  save();render()});
 addEventListener('click',ev=>{const a=ev.target.closest('[data-a]')?.dataset.a;if(!a)return;const[c,x,y]=a.split(':');
@@ -200,6 +204,73 @@ addEventListener('click',ev=>{const a=ev.target.closest('[data-a]')?.dataset.a;i
  if(c=='clearp'){if(!confirm('Hapus semua preset?'))return;P={p:[],k:[]};store(PK,P)}
  if(c=='gen'){D.maksud=gen.maksud();D.tujuan=gen.tujuan();for(const s of D.sites){s.hasil=gen.hasil(s);s.simpul=gen.simpul(s)}}
  if(c=='reset'){if(!confirm('Kosongkan laporan ini? Preset tetap tersimpan.'))return;D=blank();tab=0}
+ save();render()});
+
+let ws=0,seq=0;const LK='lpd-logo',SL=['t0','t1','b0','b1','b2','b3','b4','b5'],cache={};
+let logo=read(LK,{});
+const site=()=>D.sites[ws=Math.min(ws,D.sites.length-1)];
+const tanpaGelar=n=>n.split(',')[0].replace(/^((Prof|Dr|Drs|Dra|Ir|H|Hj)\.\s*)+/i,'').replace(/(\s+(S|M|A\.?Md)\.[\w.]*)+$/,'').trim();
+function waText(s){
+ const num=a=>a.map((x,i)=>`${i+1}. ${x}`).join('\n'),dot=a=>a.map(x=>'* '+x).join('\n'),lines=t=>String(t).split('\n').map(x=>x.replace(/^\s*([-*•]|\d+\.)\s*/,'').trim()).filter(Boolean);
+ const on=active(s),bad=on.filter(([n])=>['BURUK','RUSAK','OFF'].includes(s.comp[n].hasil)).map(([n])=>n);
+ const suku=s.suku.trim()?lines(s.suku):D.partsOn?D.parts.filter(r=>r.site==(s.kode||'-')&&r.nama).map(r=>`${r.nama.replace(/\n/g,', ')} (${r.jml} ${r.sat})`):[];
+ return [s.wa,'',`Izin melaporkan pelaksanaan kegiatan ${s.jenis} Peralatan ${s.alat} oleh Tim Stasiun Geofisika Kepahiang dengan perincian sbb :`,'',
+ `Tanggal : ${tg(s.tglKerja||D.go)}`,`Kegiatan : ${s.jenis} (${s.kat}) Peralatan ${s.alat} di lokasi ${s.kode} (${s.wil})`,`Tempat : ${s.alamat}`,'',
+ 'Pelaksana :',num(D.pel.filter(p=>p.n).map(p=>tanpaGelar(p.n))),'',
+ 'Kondisi Sebelum :',dot([`Status sinyal ${s.sig}`,`Kebersihan peralatan dan lingkungan: ${s.bersih||'-'}`]),'',
+ 'Hasil Kegiatan :',dot(on.map(([n])=>{const c=s.comp[n];return `${n}: ${c.tind.join(', ')||'-'}, kondisi ${c.hasil}${c.ket?' ('+c.ket+')':''}`})),'',
+ `Kesimpulan : Kegiatan ${s.kat.split(' ')[0].toLowerCase()} telah selesai dilakukan dengan hasil pengamatan :`,
+ num([`Status alat ${s.akhir}`,`Status komunikasi ${s.kom||'-'}`,bad.length?'Perlu tindak lanjut: '+bad.join(', '):'Seluruh komponen yang diperiksa dalam kondisi baik']),'',
+ 'Rekomendasi :',lines(s.saran).length?num(lines(s.saran)):'-','',
+ ...(suku.length?['Kebutuhan Suku Cadang :',num(suku),'']:[]),'Salam Tangguh, KSI'].join('\n');
+}
+const pick=(k,l)=>`<label class="btn">${l}<input type="file" accept="image/*" data-logo="${k}" hidden></label>`;
+function waView(){const s=site();
+ return `<div class="bar">${D.sites.map((x,i)=>`<button data-w="site" data-i="${i}" class="${i==ws?'on':''}">Site ${e(x.kode||i+1)}</button>`).join('')}</div>`
+ +box('Teks WhatsApp',`<textarea id="wat" data-p="sites.${ws}.teks" style="min-height:340px">${e(s.teks||waText(s))}</textarea><button class="p" data-w="copy">Salin Teks WA</button> <button data-w="open">Buka di WhatsApp</button> <button data-w="redo">Buat ulang dari data</button>`)
+ +box('Kolase dokumentasi',`${pick('ksi',logo.ksi?'Ganti logo KSI':'Upload logo KSI')} ${pick('bmkg',logo.bmkg?'Ganti logo BMKG':'Upload logo BMKG')}<canvas id="cv" width="1600" height="900" style="width:100%;margin:8px 0"></canvas><button class="p" data-w="jpg">Download Gambar Kolase (.JPG)</button>`
+ +SL.map(k=>{const q=s.slots[k]||{},l=(k[0]=='t'?'Atas ':'Bawah ')+(+k[1]+1);
+  return `<div class="item"><label>Slot ${l}<select data-slot="${k}"><option value="">Kosong</option>${q.src?'<option value="u" selected>Foto upload langsung</option>':''}${s.foto.map((f,j)=>`<option value="${j}" ${f.id&&f.id==q.id?'selected':''}>Galeri ${j+1}: ${e(f.cap)}</option>`).join('')}</select></label><label class="btn">Upload<input type="file" accept="image/*" data-up="${k}" hidden></label>`
+  +(s.slots[k]?`<div class="g">${[['x','Geser kiri-kanan',0,100,1],['y','Geser atas-bawah',0,100,1],['z','Perbesar',1,3,.05]].map(([a,t,mn,mx,st])=>`<label>${t}<input type="range" data-s="${k}.${a}" min="${mn}" max="${mx}" step="${st}" value="${q[a]}" style="padding:0"></label>`).join('')}</div>`:'')+'</div>'}).join(''));
+}
+const load=src=>cache[src]??=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
+async function draw(){
+ const n=++seq,s=site(),srcOf=q=>q&&(q.src||s.foto.find(f=>f.id==q.id)?.src);
+ const got=await Promise.all(SL.map(async k=>{const src=srcOf(s.slots[k]);return src?{im:await load(src),q:s.slots[k],k}:null}));
+ const L=await Promise.all(['ksi','bmkg'].map(k=>logo[k]?load(logo[k]):null));
+ const cv=$('#cv');if(!cv||n!=seq)return;const c=cv.getContext('2d');
+ c.fillStyle='#FAF3E0';c.fillRect(0,0,1600,900);
+ c.strokeStyle='#a9825a';c.lineWidth=2;c.globalAlpha=.4;
+ for(const x0 of[0,1540])for(let y=30;y<930;y+=60){for(let a=0;a<4;a++){c.save();c.translate(x0+30,y);c.rotate(Math.PI/4+a*Math.PI/2);c.beginPath();c.ellipse(19,0,18,9,0,0,7);c.stroke();c.restore()}c.beginPath();c.arc(x0+30,y,4,0,7);c.stroke()}
+ c.globalAlpha=1;c.strokeRect(70,12,1460,876);
+ const fit=(im,x,y,w,h)=>{if(!im)return;const r=Math.min(w/im.width,h/im.height);c.drawImage(im,x+(w-im.width*r)/2,y+(h-im.height*r)/2,im.width*r,im.height*r)};
+ fit(L[0],90,28,190,150);fit(L[1],1340,24,160,125);
+ c.textAlign='center';c.fillStyle='#0b3a5b';
+ const text=(t,y,f,x=800,w=1000)=>{c.font=f;c.fillText(t,x,y,w)};
+ if(L[1])text('BMKG',176,'bold 28px Arial',1420);
+ text(s.kat.toUpperCase(),62,'bold 40px Arial');text(`${s.alat} ${s.kode}`.toUpperCase(),112,'bold 40px Arial');text('Stageof Kepahiang',178,'bold 60px Georgia, serif');
+ const rrect=(x,y,w,h,r=18)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+ const row=(t,max,y,h)=>{const f=got.filter(g=>g&&g.k[0]==t&&g.im),list=f.length?f:Array(max).fill(null),w=(1428-14*(list.length-1))/list.length;
+  list.forEach((g,i)=>{const x=86+i*(w+14);c.save();rrect(x,y,w,h);c.fillStyle='#e8dcc0';c.fill();c.clip();
+   if(g){const{im,q}=g,r=Math.max(w/im.width,h/im.height)*q.z,sw=w/r,sh=h/r;c.drawImage(im,(im.width-sw)*q.x/100,(im.height-sh)*q.y/100,sw,sh,x,y,w,h)}c.restore()})};
+ row('t',2,200,390);row('b',6,604,270);
+}
+const toast=m=>{const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17232d;color:#fff;padding:10px 18px;border-radius:6px;z-index:9';document.body.append(d);setTimeout(()=>d.remove(),2500)};
+addEventListener('click',async ev=>{const b=ev.target.closest('[data-w]');if(!b)return;const a=b.dataset.w,s=site();
+ if(a=='site'){ws=+b.dataset.i;render()}
+ if(a=='redo'&&confirm('Suntingan teks akan diganti. Lanjutkan?')){s.teks='';save();render()}
+ if(a=='copy'){const t=$('#wat');try{await navigator.clipboard.writeText(t.value)}catch(x){t.select();if(!document.execCommand('copy'))return toast('Gagal menyalin, salin manual.')}toast('Teks WA berhasil disalin')}
+ if(a=='open')window.open('https://wa.me/?text='+encodeURIComponent($('#wat').value),'_blank');
+ if(a=='jpg'){await draw();$('#cv').toBlob(bl=>{const l=document.createElement('a');l.href=URL.createObjectURL(bl);l.download=`WA_Kolase_${(s.kode||'Site').replace(/[^\w-]/g,'')}_${s.tglKerja||D.go}.jpg`;l.click()},'image/jpeg',.93)}
+});
+addEventListener('input',ev=>{const k=ev.target.dataset.s;if(!k)return;const[q,a]=k.split('.');site().slots[q][a]=+ev.target.value;save();draw()});
+addEventListener('change',async ev=>{const t=ev.target,d=t.dataset,s=site(),base={x:50,y:50,z:1};
+ try{
+  if(d.slot){const v=t.value;if(v=='u')return;if(v=='')delete s.slots[d.slot];else{const f=s.foto[v];f.id??=Date.now()+'-'+v;s.slots[d.slot]={id:f.id,...base}}}
+  else if(d.up&&t.files[0])s.slots[d.up]={src:await shrink(t.files[0]),...base};
+  else if(d.logo&&t.files[0]){const u=URL.createObjectURL(t.files[0]),im=await load(u),r=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);logo[d.logo]=c.toDataURL('image/png');store(LK,logo)}
+  else return;
+ }catch(x){return toast('Gambar tidak dapat dibaca. Gunakan JPG atau PNG.')}
  save();render()});
 addEventListener('resize',fit);
 addEventListener('beforeprint',()=>{if(tab!=4){tab=4;render()}});
